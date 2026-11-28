@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1b3b47">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="See the air in your city, what it means for your day, and what to do about it.">
+  <title>Airkind: the air in your city, made clear</title>
+  <script>try{var t=JSON.parse(localStorage.getItem("airkind.theme"));document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="mini" id="mini" aria-hidden="true"><i></i><span id="mini-city"></span><b id="mini-aqi"></b><span id="mini-status"></span></div>
+  <header class="sky" id="sky" data-tone="sensitive" data-state="idle">
+    <div class="sky-sun" aria-hidden="true"></div>
+    <div class="sky-haze" aria-hidden="true"></div>
+    <div class="sky-grain" aria-hidden="true"></div>
+    <div class="skyline" id="skyline" aria-hidden="true"></div>
+
+    <div class="bar">
+      <a class="brand" href="#top" aria-label="Airkind home">
+        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="15.5" stroke="currentColor" stroke-width="2.4"/><path d="M10.5 22.1c3.3-5.6 7.6-8.4 12.9-8.4 2.4 0 4.5.5 6.3 1.5M10.3 27.8c4.5-4.1 8.8-6.1 12.9-6.1 2.1 0 4.1.4 6 1.3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <span>airkind</span>
+      </a>
+      <form class="place-search" id="place-form" role="search" autocomplete="off">
+        <label class="sr-only" for="place-input">Search for a city</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="place-input" type="search" placeholder="Search a city, for example Bareilly" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-list" autocomplete="off">
+        <ul class="place-list" id="place-list" role="listbox" hidden></ul>
+      </form>
+      <button class="locate" id="locate-button" type="button" aria-label="Use my current location">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/></svg>
+        <span id="location-action">Use my location</span>
+      </button>
+      <button class="theme" id="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z"/></svg>
+      </button>
+    </div>
+
+    <div class="sky-body" id="top">
+      <h1 class="where"><span id="top-city">Where are you breathing today?</span><time id="today-date"></time></h1>
+      <div class="picks" id="quick-picks">
+        <p>Search above, use your location, or start with a city.</p>
+        <button type="button" class="pick" data-city="Delhi">Delhi</button><button type="button" class="pick" data-city="Lucknow">Lucknow</button><button type="button" class="pick" data-city="Bareilly">Bareilly</button><button type="button" class="pick" data-city="Kanpur">Kanpur</button><button type="button" class="pick" data-city="Patna">Patna</button><button type="button" class="pick" data-city="Jaipur">Jaipur</button><button type="button" class="pick" data-city="Mumbai">Mumbai</button>
+      </div>
+      <div class="reading">
+        <span class="aqi-num" id="aqi-value" aria-live="polite">—</span>
+        <div class="aqi-side">
+          <span class="status" id="air-status">Waiting for a place</span>
+          <span class="unit" id="aqi-unit">India AQI</span>
+        </div>
+      </div>
+      <p class="verdict" id="verdict">Search for your city, or use your location, to see what the air means for your day.</p>
+      <p class="note" id="air-status-note"></p>
+      <div class="scale-row">
+        <span>Scale</span>
+        <div class="scale-toggle" role="group" aria-label="AQI scale">
+          <button type="button" class="scale-option" data-scale="india" aria-pressed="false">India</button>
+          <button type="button" class="scale-option" data-scale="us" aria-pressed="false">US</button>
+        </div>
+        <span class="scale-note" id="scale-note"></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="notice" id="location-banner" role="status">
+    <div class="notice-in">
+      <span class="live" id="data-live-pill"><i></i><span>Waiting</span></span>
+      <span id="location-message">Search a city or use your location to see air quality, weather and an hourly outlook.</span>
+      <button type="button" class="info" id="location-help" aria-expanded="false" aria-controls="location-info">How is my data used?</button>
+    </div>
+    <div class="info-panel" id="location-info" hidden>Airkind sends rounded coordinates to Open-Meteo for air-quality and weather estimates, and to BigDataCloud to name the nearby place when you use device location. City names you search go to Open-Meteo’s geocoding service. Your device location is never saved; a searched city is remembered in this browser only.</div>
+  </div>
+
+  <main class="page">
+    <section class="block" id="outlook" aria-labelledby="outlook-h">
+      <div class="head">
+        <h2 id="outlook-h">The next 24 hours</h2>
+        <p class="lede" id="outlook-lede">Hourly air quality appears here once a place is loaded.</p>
+      </div>
+      <div class="body">
+        <p class="ribbon-readout" id="ribbon-readout"></p>
+        <div class="ribbon" id="ribbon" role="img" aria-label="Hourly air quality for the next 24 hours"></div>
+        <div class="ribbon-axis" id="ribbon-axis" aria-hidden="true"></div>
+        <dl class="peaks" id="chart-insights"></dl>
+        <p class="fine" id="data-updated">Model estimate, not a local sensor reading.</p>
+      </div>
+    </section>
+
+    <section class="block" id="routine" aria-labelledby="plan-title">
+      <div class="head">
+        <h2 id="plan-title">Your plan for today</h2>
+        <p class="lede plan-subtitle">Everyday ways to make a little more breathing room.</p>
+      </div>
+      <div class="body">
+        <div class="plan" id="routine-list">
+          <label class="plan-item"><input type="checkbox" class="routine-check"><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3.2 3.2L13 4.5"/></svg></span><span class="plan-kind">Commute</span><span class="plan-text routine-text">Try transit or share a ride for one trip.</span></label>
+          <label class="plan-item"><input type="checkbox" class="routine-check"><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3.2 3.2L13 4.5"/></svg></span><span class="plan-kind">At home</span><span class="plan-text routine-text">Avoid adding smoke indoors; ventilate when the air is clearer.</span></label>
+          <label class="plan-item"><input type="checkbox" class="routine-check"><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3.2 3.2L13 4.5"/></svg></span><span class="plan-kind">Outside</span><span class="plan-text routine-text">Check your local advisory before longer outdoor plans.</span></label>
+        </div>
+        <div class="plan-foot"><span id="plan-progress">0 of 3 ideas picked</span><button type="button" class="text-button" id="reset-plan">Start over</button></div>
+      </div>
+    </section>
+
+    <section class="block" id="breathing" aria-labelledby="breathing-h">
+      <div class="head">
+        <h2 id="breathing-h">What you’re breathing</h2>
+        <p class="lede">Each bar compares a pollutant with the WHO 24-hour guideline. The tick marks the guideline.</p>
+      </div>
+      <div class="body">
+        <ul class="pollutants" id="pollutant-list"></ul>
+        <p class="fine">Guidelines are from WHO 2021 (24-hour averages; ozone uses the 8-hour value). Levels are the model’s current estimate, so read the comparison as a guide.</p>
+        <div class="weather" aria-label="Current weather">
+          <h3>Outside right now</h3>
+          <dl class="wx">
+            <div><dt>Temperature</dt><dd id="wx-temp">—</dd></div>
+            <div><dt>Humidity</dt><dd id="wx-humidity">—</dd></div>
+            <div><dt>Wind</dt><dd id="wx-wind">—</dd></div>
+          </dl>
+          <p id="wx-note">Weather appears here once a place is loaded.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="switches-h">
+      <div class="head">
+        <h2 id="switches-h">Three things worth trying</h2>
+        <p class="lede">Small switches add up. Start with the one that feels easy today.</p>
+      </div>
+      <div class="body tips">
+        <article><h3>Give your room a reset</h3><p>Skip candles and smoke indoors. Open a window when the outdoor air is clearer.</p></article>
+        <article><h3>Make the trip count</h3><p>Try transit or a shared ride. Walk or cycle when the air and the route feel right.</p></article>
+        <article><h3>Share what works</h3><p>A lower-emission routine gets easier when neighbours make it together.</p></article>
+      </div>
+    </section>
+
+    <section class="block" id="impact" aria-labelledby="impact-heading">
+      <div class="head">
+        <h2 id="impact-heading">A lighter way to get there</h2>
+        <p class="lede">Impact depends on route, distance, vehicle and what you would otherwise use, so there is no fixed footprint number here.</p>
+      </div>
+      <div class="body">
+        <div class="impact-options" role="group" aria-label="Choose an example commute">
+          <button class="impact-option selected" data-impact="Transit" data-copy="If transit replaces a solo car ride, emissions per passenger are often lower." type="button" aria-pressed="true">Transit</button>
+          <button class="impact-option" data-impact="Carpool" data-copy="A shared ride can mean fewer separate cars making the same trip." type="button" aria-pressed="false">Carpool</button>
+          <button class="impact-option" data-impact="Bike" data-copy="A bike ride produces no tailpipe exhaust. Choose a route and air conditions that feel right." type="button" aria-pressed="false">Bike</button>
+        </div>
+        <p class="impact-answer" aria-live="polite"><strong id="impact-value">Transit</strong><span id="impact-description">If transit replaces a solo car ride, emissions per passenger are often lower.</span></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="footer-brand">airkind</span>
+    <p>Weather and air data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, from the <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noreferrer">Copernicus Atmosphere Monitoring Service</a>. US categories follow <a href="https://www.epa.gov/outdoor-air-quality-data/airdata-basic-information" target="_blank" rel="noreferrer">EPA guidance</a>. These are model estimates, not local sensor readings. Follow local advisories.</p>
+  </footer>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/ScrollTrigger.min.js"></script>
+  <script src="vendor/SplitText.min.js"></script>
+  <script src="app.js"></script>
+  <script src="motion.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+GSAP 3.15.1 (gsap, ScrollTrigger, SplitText) is by GreenSock and is used under the GSAP "no charge" Standard License: https://gsap.com/standard-license
