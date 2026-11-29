@@ -2,15 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://*.workers.dev https://air-quality-api.open-meteo.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.bigdatacloud.net; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <!-- Optional: HTTPS URL of the Gemini proxy in worker/. Leave empty to hide the "Ask Airkind" box. -->
+  <meta name="airkind-ai-endpoint" content="">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1b3b47">
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="See the air in your city, what it means for your day, and what to do about it.">
   <title>Airkind: the air in your city, made clear</title>
-  <script>try{var t=JSON.parse(localStorage.getItem("airkind.theme"));document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script>
+  <script src="theme-init.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <div class="mini" id="mini" aria-hidden="true"><i></i><span id="mini-city"></span><b id="mini-aqi"></b><span id="mini-status"></span></div>
   <header class="sky" id="sky" data-tone="sensitive" data-state="idle">
     <div class="sky-sun" aria-hidden="true"></div>
@@ -29,7 +34,7 @@
         <input id="place-input" type="search" placeholder="Search a city, for example Bareilly" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-list" autocomplete="off">
         <ul class="place-list" id="place-list" role="listbox" hidden></ul>
       </form>
-      <button class="locate" id="locate-button" type="button" aria-label="Use my current location">
+      <button class="locate" id="locate-button" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/></svg>
         <span id="location-action">Use my location</span>
       </button>
@@ -74,7 +79,7 @@
     <div class="info-panel" id="location-info" hidden>Airkind sends rounded coordinates to Open-Meteo for air-quality and weather estimates, and to BigDataCloud to name the nearby place when you use device location. City names you search go to Open-Meteo’s geocoding service. Your device location is never saved; a searched city is remembered in this browser only.</div>
   </div>
 
-  <main class="page">
+  <main class="page" id="main" tabindex="-1">
     <section class="block" id="outlook" aria-labelledby="outlook-h">
       <div class="head">
         <h2 id="outlook-h">The next 24 hours</h2>
@@ -84,6 +89,11 @@
         <p class="ribbon-readout" id="ribbon-readout"></p>
         <div class="ribbon" id="ribbon" role="img" aria-label="Hourly air quality for the next 24 hours"></div>
         <div class="ribbon-axis" id="ribbon-axis" aria-hidden="true"></div>
+        <table class="sr-only">
+          <caption>Hourly air quality for the next 24 hours</caption>
+          <thead><tr><th scope="col">Hour</th><th scope="col">Level</th><th scope="col">Category</th></tr></thead>
+          <tbody id="ribbon-table-body"></tbody>
+        </table>
         <dl class="peaks" id="chart-insights"></dl>
         <p class="fine" id="data-updated">Model estimate, not a local sensor reading.</p>
       </div>
@@ -101,6 +111,30 @@
           <label class="plan-item"><input type="checkbox" class="routine-check"><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3.2 3.2L13 4.5"/></svg></span><span class="plan-kind">Outside</span><span class="plan-text routine-text">Check your local advisory before longer outdoor plans.</span></label>
         </div>
         <div class="plan-foot"><span id="plan-progress">0 of 3 ideas picked</span><button type="button" class="text-button" id="reset-plan">Start over</button></div>
+      </div>
+    </section>
+
+    <section class="block" id="personalise" aria-labelledby="personalise-h">
+      <div class="head">
+        <h2 id="personalise-h">Make it yours</h2>
+        <p class="lede">Tell Airkind about your home and routine. You get a plan for this household, with the reason behind every step.</p>
+      </div>
+      <div class="body">
+        <div class="lifestyle" id="lifestyle-fields"></div>
+        <div class="tailored" id="tailored" aria-live="polite"></div>
+        <div class="ask" id="ai-panel" hidden>
+          <h3>Ask Airkind</h3>
+          <p class="fine">Answers are written by Gemini from today’s readings and your choices above. General guidance, not medical advice.</p>
+          <form id="ask-form">
+            <label class="ask-label" for="ask-input">Your question</label>
+            <div class="row">
+              <input id="ask-input" type="text" maxlength="300" autocomplete="off" placeholder="For example: Can my daughter play outside at 5 PM?">
+              <button class="ask-button" id="ask-button" type="submit">Ask</button>
+            </div>
+          </form>
+          <div class="ask-suggestions" id="ask-suggestions"></div>
+          <div class="ask-answer" id="ask-answer" aria-live="polite"></div>
+        </div>
       </div>
     </section>
 
@@ -156,10 +190,10 @@
     <span class="footer-brand">airkind</span>
     <p>Weather and air data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, from the <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noreferrer">Copernicus Atmosphere Monitoring Service</a>. US categories follow <a href="https://www.epa.gov/outdoor-air-quality-data/airdata-basic-information" target="_blank" rel="noreferrer">EPA guidance</a>. These are model estimates, not local sensor readings. Follow local advisories.</p>
   </footer>
-  <script src="vendor/gsap.min.js"></script>
-  <script src="vendor/ScrollTrigger.min.js"></script>
-  <script src="vendor/SplitText.min.js"></script>
-  <script src="app.js"></script>
-  <script src="motion.js"></script>
+  <script src="vendor/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f"></script>
+  <script src="vendor/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j"></script>
+  <script src="vendor/SplitText.min.js" integrity="sha384-e98MX/fxZrUXA/6T+aCptryLfHgR2FpEmWxDbbPloHT0Qg79dEXKdLJ/iwD2lzxs"></script>
+  <script type="module" src="src/main.js"></script>
+  <script type="module" src="src/motion.js"></script>
 </body>
 </html>

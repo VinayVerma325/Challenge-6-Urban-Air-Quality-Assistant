@@ -1,0 +1,33 @@
+{
+  "name": "airkind",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Airkind: urban air-quality companion for winter smog (Open-Meteo, GSAP).",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test",
+    "test:e2e": "playwright test",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-lines=92 --test-coverage-functions=90 --test-coverage-branches=80",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "audit": "npm audit --audit-level=high",
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm run coverage"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.15.0",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^9.15.0",
+    "globals": "^15.12.0",
+    "jsdom": "^25.0.1",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  }
+}

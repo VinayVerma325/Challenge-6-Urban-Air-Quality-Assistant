@@ -1,0 +1,10 @@
+name = "airkind-ai"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+# Set your site's origin (no trailing slash). Several origins can be comma-separated.
+[vars]
+ALLOWED_ORIGINS = "https://vinayverma325.github.io"
+GEMINI_MODEL = "gemini-2.5-flash"
+
+# The key is a secret, not a variable. Set it with:  npx wrangler secret put GEMINI_API_KEY
